@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
   max-height: 92vh;
   border-radius: 24px;
   overflow: hidden;
-  background: #fff;
+  background: transparent; /* 外壳透明，让表单区的半透明直接透出背景图 */
   box-shadow: 0 30px 80px rgba(7, 20, 52, 0.45), 0 6px 20px rgba(7, 20, 52, 0.18);
   animation: shellEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -473,9 +473,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 40px 48px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .login-form {
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
 .form-subtitle {
   margin: 0 0 24px;
   font-size: 13px;
-  color: #93a0b5;
+  color: #4f637d;
 }
 
 /* 分段式登录切换 */

@@ -198,7 +198,7 @@ const handleRegister = async () => {
   max-height: 92vh;
   border-radius: 24px;
   overflow: hidden;
-  background: #fff;
+  background: transparent; /* 外壳透明，让表单区的半透明直接透出背景图 */
   box-shadow: 0 30px 80px rgba(8, 38, 82, 0.45), 0 6px 20px rgba(8, 38, 82, 0.18);
   animation: shellEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -360,9 +360,9 @@ const handleRegister = async () => {
   align-items: center;
   justify-content: center;
   padding: 40px 48px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .register-form {
@@ -406,7 +406,7 @@ const handleRegister = async () => {
 .form-subtitle {
   margin: 0 0 22px;
   font-size: 13px;
-  color: #7f9db9;
+  color: #3f6285;
 }
 
 /* 输入框精修 */
