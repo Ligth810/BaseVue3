@@ -91,8 +91,15 @@
     <!-- 渲染预览弹窗 -->
     <el-dialog v-model="previewVisible" :title="`模板渲染预览 - ${previewRow?.templateName || ''}`" width="640px" destroy-on-close>
       <el-form label-width="100px">
-        <el-form-item label="占位符参数">
-          <el-input v-model="previewParamsInput" placeholder="按模板参数名填 JSON，如：{&quot;code&quot;:&quot;123456&quot;}" />
+        <!-- 按模板参数说明动态生成输入框，operation 参数从操作列表中选择 -->
+        <el-form-item v-for="p in previewParamItems" :key="p.name" :label="p.name" :required="true">
+          <el-select v-if="p.name === 'operation'" v-model="p.value" placeholder="请选择操作" style="width: 320px">
+            <el-option v-for="op in operations" :key="op" :label="op" :value="op" />
+          </el-select>
+          <el-input v-else v-model="p.value" :placeholder="`请输入模板参数 ${p.name} 的值`" />
+        </el-form-item>
+        <el-form-item v-if="previewParamItems.length === 0" label="占位符参数">
+          <span>该模板无需参数</span>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="previewLoading" @click="handleRender">渲染预览</el-button>
@@ -214,23 +221,38 @@ const handleDelete = (row) => {
 // 渲染预览
 const previewVisible = ref(false)
 const previewRow = ref(null)
-const previewParamsInput = ref('{}')
+const previewParamItems = ref([])
 const previewResult = ref([])
 const previewLoading = ref(false)
+// 操作列表（operation 参数下拉选项）
+const operations = ref([])
 
 const openPreview = (row) => {
   previewRow.value = row
-  previewParamsInput.value = '{}'
+  // 按模板参数说明（逗号分隔）生成参数输入项
+  const names = row.params ? row.params.split(',').map((s) => s.trim()).filter(Boolean) : []
+  previewParamItems.value = names.map((name) => ({ name, value: '' }))
   previewResult.value = []
   previewVisible.value = true
 }
 
+// 汇总占位符参数，校验必填
+const buildPreviewParams = () => {
+  const missing = previewParamItems.value.filter((p) => !p.value).map((p) => p.name)
+  if (missing.length > 0) {
+    ElMessage.warning(`模板参数缺失: ${missing.join(',')}`)
+    return null
+  }
+  const params = {}
+  previewParamItems.value.forEach((p) => {
+    params[p.name] = p.value
+  })
+  return params
+}
+
 const handleRender = async () => {
-  let params = {}
-  try {
-    params = previewParamsInput.value ? JSON.parse(previewParamsInput.value) : {}
-  } catch {
-    ElMessage.warning('占位符参数需为合法 JSON 格式')
+  const params = buildPreviewParams()
+  if (params === null) {
     return
   }
   previewLoading.value = true
@@ -242,7 +264,12 @@ const handleRender = async () => {
   }
 }
 
-onMounted(loadList)
+onMounted(async () => {
+  loadList()
+  // 预览弹窗的 operation 参数需要操作列表作为下拉选项
+  const operationRes = await api.getOperations()
+  operations.value = operationRes.data || []
+})
 </script>
 
 <style scoped>
