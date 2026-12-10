@@ -28,6 +28,14 @@
           <el-menu-item index="/mail/log">发送记录</el-menu-item>
           <el-menu-item index="/mail/send">发送邮件</el-menu-item>
         </el-sub-menu>
+        <el-sub-menu v-if="userStore.isAdmin" index="system">
+          <template #title>
+            <el-icon><Setting /></el-icon>
+            <span>系统管理</span>
+          </template>
+          <el-menu-item index="/system/user">用户管理</el-menu-item>
+          <el-menu-item v-if="userStore.isSuperAdmin" index="/system/recycle">用户回收站</el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
 
@@ -53,6 +61,7 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
+                <el-dropdown-item command="profile">个人信息</el-dropdown-item>
                 <el-dropdown-item command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -82,7 +91,9 @@ const isCollapse = ref(false)
 
 // 顶栏下拉命令
 const handleCommand = (command) => {
-  if (command === 'logout') {
+  if (command === 'profile') {
+    router.push('/profile')
+  } else if (command === 'logout') {
     handleLogout()
   }
 }
