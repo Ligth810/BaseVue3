@@ -26,6 +26,10 @@ request.interceptors.response.use(
       return response
     }
     const res = response.data
+    // 部分后端接口直接返回裸数据（Page 分页对象、数组等），无 R{code,msg,data} 包装
+    if (res === null || res.code === undefined) {
+      return res
+    }
     // 成功码 200
     if (res.code === 200) {
       return res

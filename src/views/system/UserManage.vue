@@ -163,7 +163,7 @@ const searchForm = ref({ keyword: '', sex: null })
 // 响应式列宽，拖动时逐像素更新，单元格内容（含省略号截断的文本）实时跟随展开
 const tableRef = ref(null)
 const cw = reactive({
-  id: 80,
+  id: 200,
   username: 120,
   name: 110,
   userTypeName: 110,

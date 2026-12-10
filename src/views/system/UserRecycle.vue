@@ -27,27 +27,30 @@
 
       <!-- 回收站表格 -->
       <el-table
+        ref="tableRef"
         v-loading="loading"
         :data="userList"
         stripe
+        border
+        :fit="false"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="45" />
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="username" label="用户名" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="name" label="昵称" min-width="110" show-overflow-tooltip />
-        <el-table-column prop="userTypeName" label="用户类型" width="110">
+        <el-table-column type="selection" width="45" :resizable="false" />
+        <el-table-column prop="id" label="ID" :width="cw.id" :resizable="false" />
+        <el-table-column prop="username" label="用户名" :width="cw.username" show-overflow-tooltip :resizable="false" />
+        <el-table-column prop="name" label="昵称" :width="cw.name" show-overflow-tooltip :resizable="false" />
+        <el-table-column prop="userTypeName" label="用户类型" :width="cw.userTypeName" :resizable="false">
           <template #default="{ row }">
             <el-tag size="small">{{ row.userTypeName || '普通用户' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="性别" width="70">
+        <el-table-column label="性别" :width="cw.sex" :resizable="false">
           <template #default="{ row }">{{ formatSex(row.sex) }}</template>
         </el-table-column>
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column prop="email" label="邮箱" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="lastLoginTime" label="最后登录时间" width="170" />
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column prop="phone" label="手机号" :width="cw.phone" :resizable="false" />
+        <el-table-column prop="email" label="邮箱" :width="cw.email" show-overflow-tooltip :resizable="false" />
+        <el-table-column prop="lastLoginTime" label="最后登录时间" :width="cw.lastLoginTime" :resizable="false" />
+        <el-table-column label="操作" :width="cw.operate" :resizable="false">
           <template #default="{ row }">
             <el-button link type="success" size="small" @click="handleRecover(row)">恢复</el-button>
             <el-button link type="danger" size="small" @click="handleDelete(row)">彻底删除</el-button>
@@ -71,7 +74,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, RefreshLeft, Delete } from '@element-plus/icons-vue'
 import api from '@/api/api.user'
@@ -84,6 +87,100 @@ const pageNum = ref(1)
 const pageSize = ref(10)
 
 const searchForm = ref({ keyword: '' })
+
+// ========== 列宽实时拖拽（与用户管理页同款实现） ==========
+const tableRef = ref(null)
+const cw = reactive({
+  id: 200,
+  username: 120,
+  name: 110,
+  userTypeName: 110,
+  sex: 70,
+  phone: 130,
+  email: 170,
+  lastLoginTime: 170,
+  operate: 180
+})
+
+// 表头文本 → 列宽 key 映射（仅选择框列不可拖）
+const colKeyMap = {
+  'ID': 'id',
+  '用户名': 'username',
+  '昵称': 'name',
+  '用户类型': 'userTypeName',
+  '性别': 'sex',
+  '手机号': 'phone',
+  '邮箱': 'email',
+  '最后登录时间': 'lastLoginTime',
+  '操作': 'operate'
+}
+
+const MIN_COL_WIDTH = 60
+
+let dragState = null
+
+const handleHeaderMouseMove = (e) => {
+  const th = e.target.closest('th')
+  if (th) {
+    const rect = th.getBoundingClientRect()
+    e.target.style.cursor = rect.right - e.clientX <= 8 ? 'col-resize' : ''
+  }
+}
+
+const handleHeaderMouseDown = (e) => {
+  const th = e.target.closest('th')
+  if (!th) return
+  const rect = th.getBoundingClientRect()
+  if (rect.right - e.clientX > 8) return
+  const key = colKeyMap[th.textContent.trim()]
+  if (!key) return
+  e.preventDefault()
+  dragState = { key, startX: e.clientX, startWidth: cw[key] }
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+
+  // 锁定表格总宽为各列之和，拖动时只影响当前列
+  const tableEls = tableRef.value.$el.querySelectorAll('table')
+  const syncTableWidth = () => {
+    const headerTable = tableEls[0]
+    if (!headerTable) return
+    const total = Array.from(headerTable.querySelectorAll('col')).reduce((sum, col) => sum + (parseFloat(col.style.width) || 0), 0)
+    tableEls.forEach((t) => { t.style.width = `${total}px` })
+  }
+
+  const onMove = (ev) => {
+    if (!dragState) return
+    cw[dragState.key] = Math.max(MIN_COL_WIDTH, dragState.startWidth + (ev.clientX - dragState.startX))
+    requestAnimationFrame(syncTableWidth)
+  }
+  const onUp = () => {
+    dragState = null
+    syncTableWidth()
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+    document.removeEventListener('mousemove', onMove)
+    document.removeEventListener('mouseup', onUp)
+  }
+  document.addEventListener('mousemove', onMove)
+  document.addEventListener('mouseup', onUp)
+}
+
+onMounted(() => {
+  const wrap = tableRef.value?.$el
+  if (!wrap) return
+  wrap.addEventListener('mousemove', handleHeaderMouseMove)
+  wrap.addEventListener('mousedown', handleHeaderMouseDown)
+})
+
+onBeforeUnmount(() => {
+  const wrap = tableRef.value?.$el
+  if (wrap) {
+    wrap.removeEventListener('mousemove', handleHeaderMouseMove)
+    wrap.removeEventListener('mousedown', handleHeaderMouseDown)
+  }
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+})
 
 // 查询回收站列表
 const fetchList = async () => {

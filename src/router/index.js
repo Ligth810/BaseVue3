@@ -14,6 +14,9 @@ const routes = [
       { path: 'mail/template', name: 'MailTemplate', component: () => import('@/views/mail/TemplateManage.vue'), meta: { title: '邮件模板' } },
       { path: 'mail/log', name: 'MailLog', component: () => import('@/views/mail/LogManage.vue'), meta: { title: '发送记录' } },
       { path: 'mail/send', name: 'MailSend', component: () => import('@/views/mail/MailSend.vue'), meta: { title: '发送邮件' } },
+      // 日志管理：所有人可访问
+      { path: 'log/event', name: 'EventLog', component: () => import('@/views/log/EventLog.vue'), meta: { title: '操作日志' } },
+      { path: 'log/system', name: 'SystemLog', component: () => import('@/views/log/SystemLog.vue'), meta: { title: '系统日志' } },
       // 系统管理：系统管理员和超级管理员可访问
       { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/UserManage.vue'), meta: { title: '用户管理', roles: [2, 3] } },
       // 用户回收站：仅超级管理员
