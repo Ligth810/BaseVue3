@@ -38,6 +38,7 @@
             <span>系统管理</span>
           </template>
           <el-menu-item index="/system/user">用户管理</el-menu-item>
+          <el-menu-item index="/system/online">在线用户</el-menu-item>
           <el-menu-item v-if="userStore.isSuperAdmin" index="/system/recycle">用户回收站</el-menu-item>
         </el-sub-menu>
         <el-menu-item v-if="userStore.isSuperAdmin" index="/db/info">

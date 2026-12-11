@@ -48,6 +48,14 @@ const api = {
   kickoutUser(username) {
     return request.post('/user/kickoutUser', null, { params: { username } })
   },
+  // 在线用户列表（按 token 会话维度）：GET /user/getOnlineUserList
+  getOnlineUserList() {
+    return request.get('/user/getOnlineUserList')
+  },
+  // 根据 token 会话踢人下线：POST /user/kickoutByToken?tokenValue=
+  kickoutByToken(tokenValue) {
+    return request.post('/user/kickoutByToken', null, { params: { tokenValue } })
+  },
 
   // ========== 仅超级管理员 ==========
 

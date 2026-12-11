@@ -23,6 +23,8 @@ const routes = [
       { path: 'profile', name: 'Profile', component: () => import('@/views/profile/Profile.vue'), meta: { title: '基本资料' } },
       // 系统管理：系统管理员和超级管理员可访问
       { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/UserManage.vue'), meta: { title: '用户管理', roles: [2, 3] } },
+      // 在线用户：系统管理员和超级管理员可访问
+      { path: 'system/online', name: 'SystemOnline', component: () => import('@/views/system/OnlineUser.vue'), meta: { title: '在线用户', roles: [2, 3] } },
       // 用户回收站：仅超级管理员
       { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } },
       // 数据库信息：仅超级管理员
