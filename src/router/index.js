@@ -11,6 +11,8 @@ const routes = [
     redirect: '/home',
     children: [
       { path: 'home', name: 'Home', component: () => import('@/views/Home.vue'), meta: { title: '首页' } },
+      // AI 对话：所有登录用户可访问
+      { path: 'chat', name: 'AiChat', component: () => import('@/views/chat/AiChat.vue'), meta: { title: 'AI 对话' } },
       { path: 'mail/template', name: 'MailTemplate', component: () => import('@/views/mail/TemplateManage.vue'), meta: { title: '邮件模板' } },
       { path: 'mail/log', name: 'MailLog', component: () => import('@/views/mail/LogManage.vue'), meta: { title: '发送记录' } },
       { path: 'mail/send', name: 'MailSend', component: () => import('@/views/mail/MailSend.vue'), meta: { title: '发送邮件' } },
@@ -22,7 +24,9 @@ const routes = [
       // 系统管理：系统管理员和超级管理员可访问
       { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/UserManage.vue'), meta: { title: '用户管理', roles: [2, 3] } },
       // 用户回收站：仅超级管理员
-      { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } }
+      { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } },
+      // 数据库信息：仅超级管理员
+      { path: 'db/info', name: 'DbInfo', component: () => import('@/views/db/DbInfo.vue'), meta: { title: '数据库信息', roles: [3] } },
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/home' }

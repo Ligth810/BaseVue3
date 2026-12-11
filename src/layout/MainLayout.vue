@@ -19,6 +19,10 @@
           <el-icon><HomeFilled /></el-icon>
           <template #title>首页</template>
         </el-menu-item>
+        <el-menu-item index="/chat">
+          <el-icon><ChatDotRound /></el-icon>
+          <template #title>AI 对话</template>
+        </el-menu-item>
         <el-sub-menu index="mail">
           <template #title>
             <el-icon><Message /></el-icon>
@@ -36,6 +40,10 @@
           <el-menu-item index="/system/user">用户管理</el-menu-item>
           <el-menu-item v-if="userStore.isSuperAdmin" index="/system/recycle">用户回收站</el-menu-item>
         </el-sub-menu>
+        <el-menu-item v-if="userStore.isSuperAdmin" index="/db/info">
+          <el-icon><Coin /></el-icon>
+          <template #title>数据库信息</template>
+        </el-menu-item>
         <el-sub-menu index="log">
           <template #title>
             <el-icon><Document /></el-icon>
