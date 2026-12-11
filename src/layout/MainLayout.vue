@@ -56,6 +56,11 @@
           <el-icon><User /></el-icon>
           <template #title>基本资料</template>
         </el-menu-item>
+        <!-- 外部链接菜单项：route 传当前路由避免 router 模式 push 外链报错，实际跳转在点击事件中处理 -->
+        <el-menu-item index="projectCode" :route="route" @click="openProjectCode">
+          <el-icon><Link /></el-icon>
+          <template #title>项目代码</template>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -73,6 +78,23 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
+          <!-- 消息盒子入口 -->
+          <el-popover placement="bottom" :width="360" trigger="click" popper-class="notice-popover">
+            <template #reference>
+              <span class="message-entry">
+                <el-badge :value="noticeStore.unreadCount" :hidden="noticeStore.unreadCount === 0" :max="99">
+                  <el-icon :size="20"><ChatLineRound /></el-icon>
+                </el-badge>
+              </span>
+            </template>
+            <NoticeBox />
+          </el-popover>
+          <!-- GitHub 项目地址入口 -->
+          <a class="header-link" href="https://github.com/Ligth810/BaseSpringBoot3" target="_blank" rel="noopener" title="GitHub 项目地址">
+            <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+            </svg>
+          </a>
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="30" :src="userStore.userInfo?.userPic || ''">
@@ -104,11 +126,17 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage, ElNotification } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useNoticeStore } from '@/stores/notice'
 import api from '@/api/api.auth'
 import { initMessagePush, closeMessagePush } from '@/utils/push'
+import { parsePushMessage, shouldAppendNotice, resolveNoticeGroup, resolveNoticeTitle } from '@/utils/push-message'
+import { isMessageRead } from '@/utils/message-read'
+import { formatTime } from '@/utils/format'
+import NoticeBox from '@/layout/components/NoticeBox.vue'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const noticeStore = useNoticeStore()
 const isCollapse = ref(false)
 
 // 顶栏下拉命令
@@ -120,6 +148,11 @@ const handleCommand = (command) => {
   }
 }
 
+// 侧边栏：新标签页打开项目代码仓库
+const openProjectCode = () => {
+  window.open('https://gitee.com/codinghuang4106/SaTokenModules', '_blank')
+}
+
 // 退出登录
 const handleLogout = () => {
   ElMessageBox.confirm('确定要退出登录吗？', '提示', { type: 'warning' })
@@ -128,6 +161,7 @@ const handleLogout = () => {
         await api.logout()
       } finally {
         userStore.clearLogin()
+        noticeStore.clearNotice()
         ElMessage.success('已退出登录')
         router.push('/login')
       }
@@ -142,7 +176,7 @@ const connectPush = () => {
   initMessagePush(handlePushMessage, handlePushKicked)
 }
 
-// 收到推送消息：弹通知，payload.path 存在时可跳转
+// 收到推送消息：写入消息盒子（message/notice 类型入盒）并弹通知
 const handlePushMessage = (payload) => {
   if (!payload?.message) return
   // 被管理员踢下线：立即清除登录态并返回登录页（不等待下一次请求的 401）
@@ -152,9 +186,27 @@ const handlePushMessage = (payload) => {
     router.push('/login')
     return
   }
+  // 解析推送体并写入消息盒子（LLM/CUSTOM 等类型不入盒）
+  const parsed = parsePushMessage(payload)
+  if (shouldAppendNotice(parsed)) {
+    noticeStore.addNotice({
+      messageId: parsed.messageId,
+      title: resolveNoticeTitle(parsed),
+      category: resolveNoticeGroup(parsed),
+      type: parsed.type,
+      source: parsed.source,
+      message: parsed.message,
+      content: parsed.data?.noticeContent,
+      data: parsed.data,
+      path: parsed.path,
+      read: isMessageRead(userStore.userInfo?.id, parsed.messageId),
+      timestamp: parsed.timestamp,
+      time: formatTime(parsed.timestamp)
+    })
+  }
   ElNotification({
-    title: '消息通知',
-    message: payload.message,
+    title: parsed.messageId ? resolveNoticeTitle(parsed) : '消息通知',
+    message: parsed.message,
     type: 'success',
     duration: 4500
   })
@@ -167,11 +219,22 @@ const handlePushKicked = () => {
 
 onMounted(() => {
   connectPush()
+  initMessageBox()
 })
 
 onBeforeUnmount(() => {
   closeMessagePush()
 })
+
+// 初始化消息盒子：登录后拉取后端最近消息（30天内，分三类返回）
+const initMessageBox = async () => {
+  if (!userStore.token) return
+  try {
+    await noticeStore.loadMessageBox(userStore.userInfo?.id)
+  } catch {
+    // 消息盒子加载失败不阻塞页面，推送消息仍可实时进入盒子
+  }
+}
 </script>
 
 <style scoped>
@@ -220,6 +283,45 @@ onBeforeUnmount(() => {
 .collapse-btn {
   font-size: 20px;
   cursor: pointer;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.message-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 与 30px 头像同高，保证铃铛与头像上下居中 */
+  height: 30px;
+  width: 30px;
+  cursor: pointer;
+  color: #333;
+  border-radius: 4px;
+  outline: none;
+}
+
+.message-entry:hover {
+  background: #f0f2f5;
+}
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 与铃铛入口同规格，保持顶栏图标视觉一致 */
+  height: 30px;
+  width: 30px;
+  color: #333;
+  border-radius: 4px;
+  outline: none;
+}
+
+.header-link:hover {
+  background: #f0f2f5;
 }
 
 .user-info {
