@@ -17,12 +17,12 @@ const routes = [
       // 日志管理：所有人可访问
       { path: 'log/event', name: 'EventLog', component: () => import('@/views/log/EventLog.vue'), meta: { title: '操作日志' } },
       { path: 'log/system', name: 'SystemLog', component: () => import('@/views/log/SystemLog.vue'), meta: { title: '系统日志' } },
+      // 基本资料：所有登录用户（个人信息 / 账号安全 / 账号注销），挂在日志管理菜单下
+      { path: 'log/profile', name: 'Profile', component: () => import('@/views/profile/Profile.vue'), meta: { title: '基本资料' } }
       // 系统管理：系统管理员和超级管理员可访问
       { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/UserManage.vue'), meta: { title: '用户管理', roles: [2, 3] } },
       // 用户回收站：仅超级管理员
-      { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } },
-      // 基本资料：所有登录用户（个人信息 / 重置密码 / 账号注销）
-      { path: 'profile', name: 'Profile', component: () => import('@/views/profile/Profile.vue'), meta: { title: '基本资料' } }
+      { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/home' }

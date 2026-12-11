@@ -246,14 +246,24 @@ const handleAvatarUpload = async ({ file }) => {
   avatarUploading.value = true
   try {
     const res = await uploadFile(file)
-    const url = res.data
+    // 后端上传接口把文件地址放在 msg 字段（data 为 null）
+    const url = res.msg
     if (!url) {
       ElMessage.error('上传失败，未返回图片地址')
       return
     }
-    await api.updateAvatar(url)
-    ElMessage.success('头像更新成功')
-    await refreshUserInfo()
+    // 上传成功先本地预览，不等入库
+    userInfo.value.userPic = url
+    try {
+      // /user/updateAvatar 仅负责把头像地址入库（落库）
+      await api.updateAvatar(url)
+      ElMessage.success('头像更新成功')
+      await refreshUserInfo()
+    } catch (e) {
+      // 入库失败时回退为服务端数据
+      await refreshUserInfo()
+      throw e
+    }
   } finally {
     avatarUploading.value = false
   }
@@ -450,8 +460,10 @@ const handleChangePassword = async () => {
   pwdLoading.value = true
   try {
     const res = await api.updatePassword(pwdForm.value)
-    ElMessage.success(res.msg || '密码修改成功')
-    pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+    ElMessage.success(res.msg || '密码修改成功，请重新登录')
+    // 密码修改成功后强制返回登录页重新登录
+    userStore.clearLogin()
+    router.push('/login')
   } finally {
     pwdLoading.value = false
   }
