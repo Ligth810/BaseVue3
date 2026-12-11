@@ -244,7 +244,6 @@ const handlePwdLogin = async () => {
       captchaKey: captcha.value.captchaKey
     })
     userStore.setToken(res.data)
-    ElMessage.success('登录成功')
     router.push(route.query.redirect || '/home')
   } catch {
     // 登录失败刷新验证码
@@ -266,7 +265,6 @@ const handleSmsLogin = async () => {
   try {
     const res = await api.smsLogin({ phone: smsForm.phone, code: smsForm.code })
     userStore.setToken(res.data)
-    ElMessage.success('登录成功')
     router.push(route.query.redirect || '/home')
   } finally {
     smsLoading.value = false

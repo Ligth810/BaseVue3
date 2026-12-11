@@ -100,12 +100,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessageBox, ElMessage } from 'element-plus'
+import { ElMessageBox, ElMessage, ElNotification } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import api from '@/api/api.auth'
-
+import { initMessagePush, closeMessagePush } from '@/utils/push'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
@@ -134,6 +134,44 @@ const handleLogout = () => {
     })
     .catch(() => {})
 }
+
+// ========== 消息推送（SSE） ==========
+// 建立推送连接：登录成功消息、系统通知等都通过该连接下发
+const connectPush = () => {
+  if (!userStore.token) return
+  initMessagePush(handlePushMessage, handlePushKicked)
+}
+
+// 收到推送消息：弹通知，payload.path 存在时可跳转
+const handlePushMessage = (payload) => {
+  if (!payload?.message) return
+  // 被管理员踢下线：立即清除登录态并返回登录页（不等待下一次请求的 401）
+  if (payload.message.includes('已被管理员踢下线')) {
+    userStore.clearLogin()
+    ElMessage.warning(payload.message)
+    router.push('/login')
+    return
+  }
+  ElNotification({
+    title: '消息通知',
+    message: payload.message,
+    type: 'success',
+    duration: 4500
+  })
+}
+
+// 同一账号在其他窗口登录，当前连接被顶掉（连接已在 push.js 内主动关闭）
+const handlePushKicked = () => {
+  ElMessage.warning('当前账号已在其他窗口登录')
+}
+
+onMounted(() => {
+  connectPush()
+})
+
+onBeforeUnmount(() => {
+  closeMessagePush()
+})
 </script>
 
 <style scoped>
