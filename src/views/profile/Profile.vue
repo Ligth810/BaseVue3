@@ -179,29 +179,79 @@
       </el-col>
     </el-row>
 
-    <!-- 邮箱/手机号 绑定/解绑弹窗 -->
-    <el-dialog v-model="bindDialogVisible" :title="bindDialogTitle" width="440px" destroy-on-close @closed="resetBindDialog">
-      <el-form label-width="80px" @submit.prevent>
+    <!-- 邮箱/手机号 绑定/解绑弹窗（绑定=蓝色风格，解绑=红色警示风格） -->
+    <el-dialog
+      v-model="bindDialogVisible"
+      width="420px"
+      :class="isUnbindMode ? 'unbind-dialog' : 'bind-dialog'"
+      :show-close="false"
+      @closed="resetBindDialog"
+    >
+      <div :class="isUnbindMode ? 'unbind-body' : 'bind-body'">
+        <div :class="isUnbindMode ? 'unbind-icon' : 'bind-icon'">
+          <el-icon v-if="isUnbindMode"><WarningFilled /></el-icon>
+          <el-icon v-else><component :is="bindDialogType === 'email' ? 'Message' : 'Iphone'" /></el-icon>
+        </div>
+        <h3 :class="isUnbindMode ? 'unbind-title' : 'bind-title'">{{ bindDialogTitle }}</h3>
+        <p :class="isUnbindMode ? 'unbind-desc' : 'bind-desc'">
+          <template v-if="isUnbindMode">
+            您正在解绑{{ bindNoun }}：<span class="unbind-target">{{ currentBindAccount }}</span>
+          </template>
+          <template v-else>
+            {{ bindDialogType === 'email' ? '绑定邮箱后可用于找回密码及接收系统通知' : '绑定手机号后可用于登录验证及接收重要通知' }}
+          </template>
+        </p>
+        <div :class="isUnbindMode ? 'unbind-notice' : 'bind-notice'">
+          <el-icon class="notice-icon"><component :is="isUnbindMode ? 'WarningFilled' : 'InfoFilled'" /></el-icon>
+          <span>{{ bindNoticeText }}</span>
+        </div>
         <!-- 仅绑定时需要输入邮箱/手机号，解绑直接发送到当前绑定账号 -->
-        <el-form-item v-if="!isUnbindMode" :label="bindDialogType === 'email' ? '邮箱' : '手机号'">
+        <div v-if="!isUnbindMode" class="bind-field">
           <el-input
             v-model="bindForm.account"
-            :placeholder="bindDialogType === 'email' ? '请输入要绑定的邮箱' : '请输入要绑定的手机号'"
+            :placeholder="bindDialogType === 'email' ? '请输入邮箱地址' : '请输入手机号'"
+            size="large"
             clearable
-          />
-        </el-form-item>
-        <el-form-item label="验证码">
-          <div class="code-row">
-            <el-input v-model="bindForm.code" placeholder="请输入验证码" clearable />
-            <el-button :disabled="bindCodeCountdown > 0" @click="handleSendBindCode">
-              {{ bindCodeCountdown > 0 ? `${bindCodeCountdown}s 后重发` : '发送验证码' }}
-            </el-button>
-          </div>
-        </el-form-item>
-      </el-form>
+            :maxlength="bindDialogType === 'phone' ? 11 : undefined"
+          >
+            <template #prefix>
+              <el-icon><component :is="bindDialogType === 'email' ? 'Message' : 'Iphone'" /></el-icon>
+            </template>
+          </el-input>
+        </div>
+        <div :class="isUnbindMode ? 'unbind-code-row' : 'bind-code-row'">
+          <el-input
+            v-model="bindForm.code"
+            placeholder="请输入验证码"
+            size="large"
+            clearable
+            @keyup.enter="handleBindConfirm"
+          >
+            <template #prefix>
+              <el-icon><Key /></el-icon>
+            </template>
+          </el-input>
+          <el-button
+            size="large"
+            class="code-send-btn"
+            :class="{ 'code-send-btn--blue': !isUnbindMode }"
+            :disabled="bindCodeCountdown > 0"
+            @click="handleSendBindCode"
+          >
+            {{ bindCodeCountdown > 0 ? `${bindCodeCountdown}s 后重发` : '获取验证码' }}
+          </el-button>
+        </div>
+      </div>
       <template #footer>
-        <el-button @click="bindDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="bindSubmitting" @click="handleBindConfirm">{{ bindDialogTitle }}</el-button>
+        <div :class="isUnbindMode ? 'unbind-footer' : 'bind-footer'">
+          <el-button size="large" class="cancel-btn" @click="bindDialogVisible = false">取消</el-button>
+          <el-button
+            size="large"
+            :class="isUnbindMode ? 'confirm-btn' : 'bind-confirm-btn'"
+            :loading="bindSubmitting"
+            @click="handleBindConfirm"
+          >{{ isUnbindMode ? '确认解绑' : '确认绑定' }}</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -332,8 +382,28 @@ const isUnbindMode = computed(() =>
 
 // 弹窗标题/确定按钮文案：绑定邮箱 / 解绑邮箱 / 绑定手机号 / 解绑手机号
 const bindDialogTitle = computed(() => {
-  const noun = bindDialogType.value === 'email' ? '邮箱' : '手机号'
-  return `${isUnbindMode.value ? '解绑' : '绑定'}${noun}`
+  return `${isUnbindMode.value ? '解绑' : '绑定'}${bindNoun.value}`
+})
+
+const bindNoun = computed(() => (bindDialogType.value === 'email' ? '邮箱' : '手机号'))
+
+// 弹窗内展示的目标账号
+const currentBindAccount = computed(() =>
+  isUnbindMode.value
+    ? (bindDialogType.value === 'email' ? userInfo.value.email : userInfo.value.phone)
+    : bindForm.value.account.trim()
+)
+
+// 弹窗提示条文案
+const bindNoticeText = computed(() => {
+  if (bindDialogType.value === 'email') {
+    return isUnbindMode.value
+      ? '验证码将发送至当前邮箱。解绑后该邮箱将无法用于找回密码及接收系统通知，请谨慎操作。'
+      : '请填写您常用的邮箱地址，验证码将发送至该邮箱，请注意查收。'
+  }
+  return isUnbindMode.value
+    ? '验证码将通过短信发送至当前手机号。解绑后该手机号将无法用于登录验证及接收通知，请谨慎操作。'
+    : '请填写您本人正在使用的手机号，验证码将通过短信发送至该手机。'
 })
 
 const openBindDialog = (type) => {
@@ -710,5 +780,261 @@ onUnmounted(() => {
   height: 32px;
   cursor: pointer;
   border-radius: 4px;
+}
+
+/* ========== 绑定/解绑验证码弹窗（绑定=蓝色正向，解绑=红色警示） ========== */
+.bind-dialog :deep(.el-dialog__header),
+.unbind-dialog :deep(.el-dialog__header) {
+  display: none;
+}
+
+.bind-dialog :deep(.el-dialog),
+.unbind-dialog :deep(.el-dialog) {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.bind-dialog :deep(.el-dialog__body),
+.unbind-dialog :deep(.el-dialog__body) {
+  padding: 30px 30px 10px;
+}
+
+.bind-dialog :deep(.el-dialog__footer),
+.unbind-dialog :deep(.el-dialog__footer) {
+  padding: 8px 30px 26px;
+}
+
+.bind-body,
+.unbind-body {
+  text-align: center;
+}
+
+.bind-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: #fff;
+  background: linear-gradient(135deg, #5b9dff 0%, #2563eb 100%);
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.35);
+  animation: bindPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.unbind-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9a9e 0%, #f56c6c 100%);
+  box-shadow: 0 10px 22px rgba(245, 108, 108, 0.38);
+  animation: bindPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bindPop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bind-title,
+.unbind-title {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 1px;
+}
+
+.bind-desc,
+.unbind-desc {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: #8a94a6;
+}
+
+.unbind-target {
+  color: #f56c6c;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.bind-notice,
+.unbind-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 11px 13px;
+  margin-bottom: 22px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.bind-notice {
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fbff 100%);
+  border: 1px solid #dbeafe;
+  color: #4a6fa5;
+}
+
+.unbind-notice {
+  background: linear-gradient(90deg, #fef0f0 0%, #fff7f7 100%);
+  border: 1px solid #fde2e2;
+  color: #b85c5c;
+}
+
+.bind-notice .notice-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 15px;
+  color: #2563eb;
+}
+
+.unbind-notice .notice-icon {
+  color: #f56c6c;
+}
+
+.bind-field {
+  margin-bottom: 12px;
+}
+
+.bind-field :deep(.el-input__wrapper),
+.bind-code-row :deep(.el-input__wrapper) {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #e4e7ed inset;
+  transition: box-shadow 0.2s;
+}
+
+.bind-field :deep(.el-input__wrapper.is-focus),
+.bind-code-row :deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px #2563eb inset, 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.bind-field :deep(.el-input__prefix-inner),
+.bind-code-row :deep(.el-input__prefix-inner) {
+  color: #2563eb;
+  margin-right: 3px;
+}
+
+.bind-code-row,
+.unbind-code-row {
+  display: flex;
+  gap: 10px;
+}
+
+.unbind-code-row :deep(.el-input__wrapper) {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #e4e7ed inset;
+  transition: box-shadow 0.2s;
+}
+
+.unbind-code-row :deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px #f56c6c inset, 0 0 0 3px rgba(245, 108, 108, 0.12);
+}
+
+.unbind-code-row :deep(.el-input__prefix-inner) {
+  color: #f56c6c;
+  margin-right: 3px;
+}
+
+/* 获取验证码按钮 */
+.code-send-btn {
+  flex-shrink: 0;
+  width: 124px;
+  border-radius: 10px;
+  color: #f56c6c;
+  border-color: #fbc4c4;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.code-send-btn:hover:not(:disabled) {
+  color: #fff;
+  background: #f56c6c;
+  border-color: #f56c6c;
+}
+
+.code-send-btn--blue {
+  color: #2563eb;
+  border-color: #b3ccf5;
+}
+
+.code-send-btn--blue:hover:not(:disabled) {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.code-send-btn:disabled {
+  color: #c0c4cc;
+  background: #f5f7fa;
+  border-color: #e4e7ed;
+}
+
+/* 底部按钮 */
+.bind-footer,
+.unbind-footer {
+  display: flex;
+  gap: 12px;
+}
+
+.bind-footer .el-button,
+.unbind-footer .el-button {
+  flex: 1;
+  margin: 0;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.cancel-btn {
+  background: #fff;
+  border-color: #dcdfe6;
+  color: #606266;
+}
+
+.cancel-btn:hover {
+  border-color: #c0c4cc;
+  background: #f5f7fa;
+  color: #303133;
+}
+
+.bind-confirm-btn {
+  border: none;
+  background: linear-gradient(135deg, #5b9dff 0%, #2563eb 100%);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.32);
+  transition: all 0.2s;
+}
+
+.bind-confirm-btn:hover {
+  background: linear-gradient(135deg, #6ba8ff 0%, #3b76ef 100%);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.42);
+  transform: translateY(-1px);
+}
+
+.confirm-btn {
+  border: none;
+  background: linear-gradient(135deg, #ff8080 0%, #f56c6c 100%);
+  box-shadow: 0 6px 14px rgba(245, 108, 108, 0.35);
+  transition: all 0.2s;
+}
+
+.confirm-btn:hover {
+  background: linear-gradient(135deg, #ff9090 0%, #f78080 100%);
+  box-shadow: 0 8px 18px rgba(245, 108, 108, 0.45);
+  transform: translateY(-1px);
 }
 </style>
