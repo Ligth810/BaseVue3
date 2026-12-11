@@ -44,6 +44,10 @@ const api = {
   resetUserPassword(username) {
     return request.post('/user/resetUserPassword', null, { params: { username } })
   },
+  // 踢用户下线：POST /user/kickoutUser?username=
+  kickoutUser(username) {
+    return request.post('/user/kickoutUser', null, { params: { username } })
+  },
 
   // ========== 仅超级管理员 ==========
 
@@ -101,6 +105,14 @@ const api = {
   // 解绑手机号：POST /user/unbindPhone
   unbindPhone(data) {
     return request.post('/user/unbindPhone', data)
+  },
+  // 绑定/修改邮箱：POST /user/changeEmail?email=&code=
+  changeEmail(data) {
+    return request.post('/user/changeEmail', null, { params: data })
+  },
+  // 解绑邮箱：POST /user/deleteEmail?email=&code=
+  deleteEmail(data) {
+    return request.post('/user/deleteEmail', null, { params: data })
   },
   // 密码注销账号（需图形验证码 + Authorization）：POST /user/deleteByPassword
   deleteByPassword(data, token) {

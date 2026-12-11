@@ -21,8 +21,8 @@ const routes = [
       { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/UserManage.vue'), meta: { title: '用户管理', roles: [2, 3] } },
       // 用户回收站：仅超级管理员
       { path: 'system/recycle', name: 'SystemRecycle', component: () => import('@/views/system/UserRecycle.vue'), meta: { title: '用户回收站', roles: [3] } },
-      // 个人信息：所有登录用户
-      { path: 'profile', name: 'Profile', component: () => import('@/views/profile/Profile.vue'), meta: { title: '个人信息' } }
+      // 基本资料：所有登录用户（个人信息 / 重置密码 / 账号注销）
+      { path: 'profile', name: 'Profile', component: () => import('@/views/profile/Profile.vue'), meta: { title: '基本资料' } }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/home' }

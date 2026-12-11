@@ -63,13 +63,15 @@
         <div class="header-right">
           <el-dropdown @command="handleCommand">
             <span class="user-info">
-              <el-icon><UserFilled /></el-icon>
-              {{ userStore.userInfo?.username || userStore.userInfo?.name || '用户' }}
+              <el-avatar :size="30" :src="userStore.userInfo?.userPic || ''">
+                <el-icon :size="16"><UserFilled /></el-icon>
+              </el-avatar>
+              <span class="user-name">{{ userStore.userInfo?.name || userStore.userInfo?.username || '用户' }}</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="profile">个人信息</el-dropdown-item>
+                <el-dropdown-item command="profile">基本资料</el-dropdown-item>
                 <el-dropdown-item command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -173,10 +175,14 @@ const handleLogout = () => {
 .user-info {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   color: #333;
   outline: none;
+}
+
+.user-name {
+  font-size: 14px;
 }
 
 .layout-main {

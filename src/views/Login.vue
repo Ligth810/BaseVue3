@@ -134,6 +134,10 @@
     </div>
 
     <div class="page-footer">Base 管理系统 ©2026 Created by HJL</div>
+
+    <!-- 拼图滑块验证码弹窗（发送短信验证码前校验） -->
+    <Vcode :show="slideVerifyVisible" :canvas-width="310" :canvas-height="155"
+      slider-text="拖动滑块完成拼图" @success="onSlideSuccess" @close="slideVerifyVisible = false" />
   </div>
 </template>
 
@@ -145,6 +149,8 @@ import { User, Lock, Key, Iphone, Message, TrendCharts, Check } from '@element-p
 import api from '@/api/api.auth'
 import { fetchPicCode } from '@/api/api.captcha'
 import { useUserStore } from '@/stores/user'
+import Vcode from 'vue3-puzzle-vcode'
+import 'vue3-puzzle-vcode/css'
 
 const router = useRouter()
 const route = useRoute()
@@ -189,22 +195,37 @@ const refreshCaptcha = async () => {
   }
 }
 
-// 发送短信验证码（60 秒倒计时）
+// 发送短信验证码（60 秒倒计时）：先校验手机号，再弹出滑块验证
 const countdown = ref(0)
 let countdownTimer = null
+const slideVerifyVisible = ref(false)
+const codeSending = ref(false)
+
 const handleSendSmsCode = async () => {
   try {
     await smsFormRef.value.validateField('phone')
   } catch {
     return
   }
-  await api.sendSmsCode(smsForm.phone)
-  ElMessage.success('短信验证码已发送')
-  countdown.value = 60
-  countdownTimer = setInterval(() => {
-    countdown.value--
-    if (countdown.value <= 0) clearInterval(countdownTimer)
-  }, 1000)
+  slideVerifyVisible.value = true
+}
+
+// 滑块验证通过后发送短信验证码
+const onSlideSuccess = async () => {
+  slideVerifyVisible.value = false
+  if (codeSending.value) return
+  codeSending.value = true
+  try {
+    await api.sendSmsCode(smsForm.phone)
+    ElMessage.success('短信验证码已发送')
+    countdown.value = 60
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) clearInterval(countdownTimer)
+    }, 1000)
+  } finally {
+    codeSending.value = false
+  }
 }
 
 // 账密登录

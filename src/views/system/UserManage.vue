@@ -59,6 +59,7 @@
         <el-table-column label="操作" :width="cw.operate" :resizable="false">
           <template #default="{ row }">
             <template v-if="canOperate(row)">
+              <el-button link type="warning" size="small" @click="handleKickout(row)">踢下线</el-button>
               <el-button
                 link
                 :type="row.disable === 1 ? 'success' : 'warning'"
@@ -73,7 +74,7 @@
           <template #default="{ row }">
             <template v-if="canOperate(row)">
               <el-button link type="primary" size="small" @click="handleResetLoginFailure(row)">清除限制</el-button>
-              <el-button link type="primary" size="small" @click="handleResetPassword(row)">重置密码</el-button>
+              <el-button v-if="isSuperAdmin" link type="primary" size="small" @click="handleResetPassword(row)">重置密码</el-button>
             </template>
           </template>
         </el-table-column>
@@ -172,7 +173,7 @@ const cw = reactive({
   email: 170,
   disable: 90,
   lastLoginTime: 170,
-  operate: 160,
+  operate: 200,
   password: 180,
   admin: 150
 })
@@ -331,6 +332,17 @@ const handleToggleStatus = async (row) => {
   const res = row.disable === 1 ? await api.cancelDisableUser(row.id) : await api.disableUser(row.id)
   ElMessage.success(res.msg || '操作成功')
   fetchUserList()
+}
+
+// 踢用户下线
+const handleKickout = async (row) => {
+  await ElMessageBox.confirm(
+    `确定要将用户「${row.username}」踢下线吗？该用户的登录会话将被强制注销。`,
+    '踢下线确认',
+    { type: 'warning' }
+  )
+  const res = await api.kickoutUser(row.username)
+  ElMessage.success(res.msg || '已踢下线')
 }
 
 // 删除用户（管理员：移入回收站）
