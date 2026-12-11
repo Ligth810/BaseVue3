@@ -156,16 +156,16 @@
                 <!-- 手机号注销：短信验证码 -->
                 <el-tab-pane label="手机号注销" name="byPhone">
                   <el-form ref="phoneDeleteFormRef" :model="phoneDeleteForm" :rules="phoneDeleteRules" label-width="100px" class="profile-form">
-                    <el-form-item label="手机号" prop="phone">
+                    <el-form-item label="手机号">
+                      <el-input :value="userInfo.phone || ''" disabled placeholder="未绑定手机号，无法使用手机号注销" />
+                    </el-form-item>
+                    <el-form-item label="短信验证码" prop="captcha">
                       <div class="code-row">
-                        <el-input v-model="phoneDeleteForm.phone" placeholder="请输入绑定手机号" />
-                        <el-button :disabled="deleteCodeCountdown > 0" @click="handleSendDeleteCode">
+                        <el-input v-model="phoneDeleteForm.captcha" placeholder="请输入短信验证码" />
+                        <el-button :disabled="deleteCodeCountdown > 0 || !userInfo.phone" @click="handleSendDeleteCode">
                           {{ deleteCodeCountdown > 0 ? `${deleteCodeCountdown}s 后重发` : '获取验证码' }}
                         </el-button>
                       </div>
-                    </el-form-item>
-                    <el-form-item label="短信验证码" prop="captcha">
-                      <el-input v-model="phoneDeleteForm.captcha" placeholder="请输入短信验证码" />
                     </el-form-item>
                     <el-form-item>
                       <el-button type="danger" :loading="phoneDeleteLoading" @click="handleDeleteByPhone">注销账号</el-button>
@@ -491,14 +491,10 @@ const loadPicCode = async () => {
   }
 }
 
-// 手机号注销：短信验证码
+// 手机号注销：短信验证码（手机号直接取当前绑定值，无需填写）
 const phoneDeleteFormRef = ref(null)
-const phoneDeleteForm = ref({ phone: '', captcha: '' })
+const phoneDeleteForm = ref({ captcha: '' })
 const phoneDeleteRules = {
-  phone: [
-    { required: true, message: '请输入绑定手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
-  ],
   captcha: [{ required: true, message: '请输入短信验证码', trigger: 'blur' }]
 }
 const phoneDeleteLoading = ref(false)
@@ -507,12 +503,12 @@ let deleteCodeTimer = null
 
 // 发送注销短信验证码
 const handleSendDeleteCode = async () => {
-  try {
-    await phoneDeleteFormRef.value.validateField('phone')
-  } catch {
+  const phone = userInfo.value.phone
+  if (!phone) {
+    ElMessage.warning('未绑定手机号，无法使用手机号注销')
     return
   }
-  await api.sendSmsCode(phoneDeleteForm.value.phone.trim())
+  await api.sendSmsCode(phone)
   ElMessage.success('短信验证码已发送')
   deleteCodeCountdown.value = 60
   deleteCodeTimer = setInterval(() => {
@@ -562,6 +558,11 @@ const handleDeleteByPassword = async () => {
 
 // 手机号注销提交
 const handleDeleteByPhone = async () => {
+  const phone = userInfo.value.phone
+  if (!phone) {
+    ElMessage.warning('未绑定手机号，无法使用手机号注销')
+    return
+  }
   await phoneDeleteFormRef.value.validate()
   await ElMessageBox.confirm(
     '注销账号后所有数据将不可恢复，确定要注销吗？',
@@ -571,7 +572,7 @@ const handleDeleteByPhone = async () => {
   phoneDeleteLoading.value = true
   try {
     const res = await api.deleteByPhone(
-      { phone: phoneDeleteForm.value.phone.trim(), captcha: phoneDeleteForm.value.captcha },
+      { phone, captcha: phoneDeleteForm.value.captcha },
       userStore.token
     )
     afterDelete(res.msg)

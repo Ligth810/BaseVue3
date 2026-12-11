@@ -43,8 +43,11 @@
           </template>
           <el-menu-item index="/log/event">操作日志</el-menu-item>
           <el-menu-item index="/log/system">系统日志</el-menu-item>
-          <el-menu-item index="/log/profile">基本资料</el-menu-item>
         </el-sub-menu>
+        <el-menu-item index="/profile">
+          <el-icon><User /></el-icon>
+          <template #title>基本资料</template>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -103,7 +106,7 @@ const isCollapse = ref(false)
 // 顶栏下拉命令
 const handleCommand = (command) => {
   if (command === 'profile') {
-    router.push('/log/profile')
+    router.push('/profile')
   } else if (command === 'logout') {
     handleLogout()
   }
