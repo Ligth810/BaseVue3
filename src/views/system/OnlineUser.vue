@@ -26,6 +26,7 @@
         border
         :fit="false"
       >
+        <el-table-column type="index" label="序号" :width="cw.index" :index="(i) => i + 1" :resizable="false" />
         <el-table-column prop="tokenValue" label="Token" :width="cw.token" show-overflow-tooltip :resizable="false" />
         <el-table-column prop="username" label="用户名" :width="cw.username" show-overflow-tooltip :resizable="false" />
         <el-table-column prop="name" label="昵称" :width="cw.name" show-overflow-tooltip :resizable="false" />
@@ -79,6 +80,7 @@ const filteredList = computed(() => {
 // ========== 列宽实时拖拽（与用户管理同款实现） ==========
 const tableRef = ref(null)
 const cw = reactive({
+  index: 70,
   token: 140,
   username: 140,
   name: 130,
@@ -89,6 +91,7 @@ const cw = reactive({
 })
 
 const colKeyMap = {
+  '序号': 'index',
   'Token': 'token',
   '用户名': 'username',
   '昵称': 'name',
