@@ -25,6 +25,22 @@
       </template>
       <el-empty v-else :description="emptyDescription" :image-size="80" />
     </div>
+
+    <!-- 公告详情弹窗 -->
+    <el-dialog v-model="noticeDetailVisible" title="公告详情" width="560px" append-to-body>
+      <template v-if="noticeDetail">
+        <h3 class="notice-detail-title">{{ noticeDetail.noticeTitle }}</h3>
+        <div class="notice-detail-meta">
+          <el-tag :type="Number(noticeDetail.noticeType) === 2 ? 'warning' : 'primary'" size="small">
+            {{ Number(noticeDetail.noticeType) === 2 ? '公告' : '通知' }}
+          </el-tag>
+          <span class="notice-detail-item">创建人：{{ noticeDetail.createByName || '-' }}</span>
+          <span class="notice-detail-item">创建时间：{{ formatTime(noticeDetail.createTime) }}</span>
+        </div>
+        <div class="notice-detail-content">{{ noticeDetail.noticeContent || '（无内容）' }}</div>
+        <div v-if="noticeDetail.remark" class="notice-detail-remark">备注：{{ noticeDetail.remark }}</div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -36,6 +52,7 @@ import { useNoticeStore } from '@/stores/notice'
 import { useUserStore } from '@/stores/user'
 import { markMessageRead, markMessageReadBatch } from '@/utils/message-read'
 import { NOTICE_GROUP } from '@/utils/push-message'
+import api from '@/api/api.notice'
 
 const router = useRouter()
 const noticeStore = useNoticeStore()
@@ -64,17 +81,49 @@ const emptyDescription = computed(() => {
   return '暂无系统消息'
 })
 
-// 点击消息：写入已读（本地缓存 + store），有跳转路径则跳转
+// 点击消息：写入已读（本地缓存 + store），再按消息类型处理跳转
 const onNewsClick = async (index) => {
   const current = currentNewsList.value[index]
   if (current?.messageId !== undefined && current?.messageId !== null) {
     markMessageRead(userStore.userInfo?.id, current.messageId)
     noticeStore.markRead(current.messageId)
   }
+  // 公告消息：后端推送 path 为 /notice/xxx?noticeId=123（接口路径，非前端路由），
+  // 解析 noticeId 后直接弹详情弹窗，不跳转页面
+  const noticeId = parseNoticeId(current?.path)
+  if (noticeId) {
+    await openNoticeDetail(noticeId)
+    return
+  }
   if (current?.path) {
     await router.push(current.path)
   }
 }
+
+// 从推送 path 中解析公告ID
+const parseNoticeId = (path) => {
+  if (!path) return null
+  const match = String(path).match(/[?&]noticeId=(\d+)/)
+  return match ? match[1] : null
+}
+
+// 公告详情弹窗
+const noticeDetailVisible = ref(false)
+const noticeDetail = ref(null)
+
+const openNoticeDetail = async (noticeId) => {
+  try {
+    const res = await api.getNoticeByNoticeId(noticeId)
+    if (res?.data) {
+      noticeDetail.value = res.data
+      noticeDetailVisible.value = true
+    }
+  } catch {
+    // 公告可能已被删除，静默忽略
+  }
+}
+
+const formatTime = (time) => (time ? String(time).replace('T', ' ').slice(0, 19) : '-')
 
 // 全部已读
 const readAll = () => {
@@ -203,6 +252,39 @@ const readAll = () => {
 }
 
 .content-box :deep(.el-empty__description p) {
+  font-size: 13px;
+}
+
+.notice-detail-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.notice-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  color: #909399;
+  font-size: 13px;
+}
+
+.notice-detail-item {
+  font-size: 13px;
+}
+
+.notice-detail-content {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  background: #f5f7fa;
+  border-radius: 6px;
+  padding: 12px;
+  min-height: 80px;
+}
+
+.notice-detail-remark {
+  margin-top: 10px;
+  color: #909399;
   font-size: 13px;
 }
 </style>
