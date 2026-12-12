@@ -1,33 +1,18 @@
 <template>
   <div class="page-container">
-    <!-- 统计卡片 -->
-    <el-row :gutter="16" class="stat-row">
-      <el-col :span="6">
-        <el-card shadow="never" class="stat-card">
-          <div class="stat-label">数据表总数</div>
-          <div class="stat-value">{{ tableCount }}</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card shadow="never" class="stat-card">
-          <div class="stat-label">当前表字段数</div>
-          <div class="stat-value">{{ columnCount }}</div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="16">
+    <el-row :gutter="16" class="main-row">
       <!-- 左侧数据表列表 -->
       <el-col :span="7">
         <el-card shadow="never" class="table-list-card">
           <template #header>
             <div class="card-header">
               <span>数据表</span>
-              <el-tag size="small" type="info">{{ filteredTables.length }}</el-tag>
+              <el-tag size="small" type="info">数据表总数：{{ tableCount }}</el-tag>
             </div>
           </template>
           <el-input v-model="tableKeyword" placeholder="搜索表名" clearable :prefix-icon="Search" />
-          <el-scrollbar height="420px" class="table-list">
+          <!-- 高度 376 = 右侧表格 max-height 420 - 搜索框 32 - 间距 12，保证两卡片最大高度一致 -->
+          <el-scrollbar height="376px" class="table-list">
             <div
               v-for="name in filteredTables"
               :key="name"
@@ -49,6 +34,7 @@
           <template #header>
             <div class="card-header">
               <span>表结构{{ currentTable ? `：${currentTable}` : '' }}</span>
+              <el-tag size="small" type="info">当前表字段数：{{ columnCount }}</el-tag>
             </div>
           </template>
           <el-table v-loading="structureLoading" :data="tableInfo" stripe border size="small" max-height="420">
@@ -229,30 +215,23 @@ onMounted(async () => {
   padding: 16px;
 }
 
-.stat-row {
-  margin-bottom: 16px;
-}
-
-.stat-card {
-  text-align: left;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: #909399;
-}
-
-.stat-value {
-  margin-top: 6px;
-  font-size: 26px;
-  font-weight: 700;
-  color: #303133;
-}
-
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* 两列卡片等高：以较高一侧（数据表卡片）为准对齐底部 */
+.main-row {
+  display: flex;
+}
+
+.main-row :deep(.el-col) {
+  display: flex;
+}
+
+.main-row :deep(.el-col > .el-card) {
+  width: 100%;
 }
 
 .table-list-card :deep(.el-card__body) {
