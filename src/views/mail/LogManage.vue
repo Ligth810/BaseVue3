@@ -22,7 +22,7 @@
         <el-table-column prop="subject" label="邮件主题" min-width="160" show-overflow-tooltip />
         <el-table-column prop="templateCode" label="模板编码" width="110" show-overflow-tooltip />
         <el-table-column prop="businessType" label="发送场景" width="100" show-overflow-tooltip />
-        <el-table-column label="发送结果" width="80" align="center">
+        <el-table-column label="发送结果" width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 0 ? 'success' : 'danger'" size="small">{{ row.status === 0 ? '成功' : '失败' }}</el-tag>
           </template>
