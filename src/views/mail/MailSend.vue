@@ -5,7 +5,6 @@
         <span>发送邮件</span>
       </template>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="110px" style="max-width: 760px">
-        <el-alert type="info" :closable="false" style="margin-bottom: 16px" title="发件邮箱使用系统配置的默认QQ邮箱" />
         <el-form-item label="收件人" prop="to">
           <el-input v-model="form.to" placeholder="收件人邮箱，多个用英文逗号分隔" />
         </el-form-item>
