@@ -7,7 +7,17 @@
           <template #header>
             <div class="card-header">
               <span>数据表</span>
-              <el-tag size="small" type="info">数据表总数：{{ tableCount }}</el-tag>
+              <div class="header-right">
+                <el-select
+                  v-model="dsName"
+                  size="small"
+                  class="ds-select"
+                  @change="handleDsChange"
+                >
+                  <el-option v-for="name in dsOptions" :key="name" :label="dsLabel(name)" :value="name" />
+                </el-select>
+                <el-tag size="small" type="info">数据表总数：{{ tableCount }}</el-tag>
+              </div>
             </div>
           </template>
           <el-input v-model="tableKeyword" placeholder="搜索表名" clearable :prefix-icon="Search" />
@@ -108,6 +118,34 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import api from '@/api/api.db'
 
+// ========== 数据源切换 ==========
+// master = MySQL 主库，其他数据源为 PostgreSQL（后端 dynamic-datasource）
+const dsName = ref('master')
+const dsOptions = ref(['master'])
+
+const dsLabel = (name) => (name === 'master' ? `${name}（MySQL）` : name)
+
+// 切换数据源：清空所有已加载数据，重新加载表列表并默认选中第一张表
+const handleDsChange = () => {
+  currentTable.value = ''
+  tableInfo.value = []
+  columnCount.value = 0
+  sqlResult.value = null
+  sqlResultTitle.value = ''
+  fetchTableList()
+}
+
+const fetchTableList = async () => {
+  const numRes = await api.getTableNum(dsName.value)
+  tableCount.value = numRes.data || 0
+  const nameRes = await api.getTableNames(dsName.value)
+  tableNames.value = nameRes.data || []
+  // 默认选中第一张表
+  if (tableNames.value.length > 0) {
+    selectTable(tableNames.value[0])
+  }
+}
+
 // 统计
 const tableCount = ref(0)
 const columnCount = ref(0)
@@ -129,9 +167,9 @@ const selectTable = async (name) => {
   currentTable.value = name
   structureLoading.value = true
   try {
-    const res = await api.getTableInfo(name)
+    const res = await api.getTableInfo(dsName.value, name)
     tableInfo.value = res.data || []
-    const colRes = await api.getTableColumnsCount(name)
+    const colRes = await api.getTableColumnsCount(dsName.value, name)
     columnCount.value = colRes.data || 0
   } finally {
     structureLoading.value = false
@@ -159,7 +197,7 @@ const handleQuery = async () => {
   }
   queryLoading.value = true
   try {
-    const res = await api.getDataBySql(sql)
+    const res = await api.getDataBySql(dsName.value, sql)
     sqlResult.value = {
       columns: res.data?.columns || [],
       data: res.data?.data || []
@@ -189,7 +227,7 @@ const handleUpdate = async () => {
   )
   updateLoading.value = true
   try {
-    const res = await api.executeUpdateBySql(sql)
+    const res = await api.executeUpdateBySql(dsName.value, sql)
     sqlResult.value = { columns: [], data: [] }
     sqlResultTitle.value = res.data?.message || `执行成功，影响 ${res.data?.affectedRows ?? 0} 行`
     sqlResultType.value = 'success'
@@ -199,14 +237,19 @@ const handleUpdate = async () => {
 }
 
 onMounted(async () => {
-  const numRes = await api.getTableNum()
-  tableCount.value = numRes.data || 0
-  const nameRes = await api.getTableNames()
-  tableNames.value = nameRes.data || []
-  // 默认选中第一张表
-  if (tableNames.value.length > 0) {
-    selectTable(tableNames.value[0])
+  // 数据源列表（失败不影响默认 master 的加载）
+  try {
+    const dsRes = await api.getDataSourceNames()
+    if (Array.isArray(dsRes.data) && dsRes.data.length > 0) {
+      dsOptions.value = dsRes.data
+      if (!dsOptions.value.includes('master')) {
+        dsName.value = dsOptions.value[0]
+      }
+    }
+  } catch {
+    // 保持默认 master
   }
+  await fetchTableList()
 })
 </script>
 
@@ -219,6 +262,16 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-select {
+  width: 150px;
 }
 
 /* 两列卡片等高：以较高一侧（数据表卡片）为准对齐底部 */
